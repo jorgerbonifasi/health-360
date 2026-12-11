@@ -1,9 +1,10 @@
-export type Tab = "home" | "plan" | "coach" | "stats";
+export type Tab = "home" | "plan" | "coach" | "map" | "stats";
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: "home", label: "Home", icon: "M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
   { id: "plan", label: "Plan", icon: "M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" },
   { id: "coach", label: "Coach", icon: "M13 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM9 21l2-6-3-2 2-5 4 2 3 1M11 15l4 2 1 4" },
+  { id: "map", label: "Map", icon: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14" },
   { id: "stats", label: "Stats", icon: "M5 20V10M12 20V4M19 20v-7" },
 ];
 

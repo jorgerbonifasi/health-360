@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useHealthData } from "./hooks/useHealthData.ts";
 import { RefreshButton } from "./components/RefreshButton.tsx";
 import { SettingsPanel } from "./components/SettingsPanel.tsx";
@@ -8,22 +8,27 @@ import { PlanPage } from "./pages/PlanPage.tsx";
 import { CoachPage } from "./pages/CoachPage.tsx";
 import { StatsPage } from "./pages/StatsPage.tsx";
 
+// The map pulls in a large library, so load it only when the tab is opened.
+const MapPage = lazy(() => import("./pages/MapPage.tsx"));
+
 const TITLES: Record<Tab, string> = {
   home: "Health 360",
   plan: "Plan",
   coach: "Coach",
+  map: "Map",
   stats: "Stats",
 };
 const SUBTITLES: Partial<Record<Tab, string>> = {
   plan: "What the coach asked for",
   coach: "Today's run",
+  map: "Where you run",
   stats: "Progress & history",
 };
 
 // The tab lives in the URL hash so the browser back button and a reload keep your place.
 function tabFromHash(): Tab {
   const h = window.location.hash.replace("#/", "");
-  return h === "plan" || h === "coach" || h === "stats" ? h : "home";
+  return h === "plan" || h === "coach" || h === "map" || h === "stats" ? h : "home";
 }
 
 export default function App() {
@@ -89,6 +94,11 @@ export default function App() {
           {tab === "home" && <HomePage data={data} go={go} />}
           {tab === "plan" && <PlanPage data={data} onChanged={refetch} />}
           {tab === "coach" && <CoachPage data={data} onChanged={refetch} />}
+          {tab === "map" && (
+            <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-surface" />}>
+              <MapPage />
+            </Suspense>
+          )}
           {tab === "stats" && <StatsPage data={data} />}
         </>
       )}
