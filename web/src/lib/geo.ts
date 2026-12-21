@@ -68,6 +68,26 @@ export function cityOf(point: LngLat): string {
   return best?.name ?? "Elsewhere";
 }
 
+const CLUSTER_KM = 30;
+const fmtCoord = (v: number, pos: string, neg: string) => `${Math.abs(v).toFixed(1)}°${v >= 0 ? pos : neg}`;
+
+// Runs outside every listed city are grouped by proximity (within CLUSTER_KM of a group's first
+// run) and labelled by coordinates, so a new city appears as its own chip with no code change.
+// Add the city to CITIES to give it a proper name.
+export function clusterUnlisted<T extends { city: string; coords: LngLat[] }>(routes: T[]): void {
+  const groups: { center: LngLat; label: string }[] = [];
+  for (const r of routes) {
+    if (r.city !== "Elsewhere" || !r.coords.length) continue;
+    const start = r.coords[0];
+    let g = groups.find((x) => haversineKm(start, x.center) <= CLUSTER_KM);
+    if (!g) {
+      g = { center: start, label: `${fmtCoord(start[1], "N", "S")} ${fmtCoord(start[0], "E", "W")}` };
+      groups.push(g);
+    }
+    r.city = g.label;
+  }
+}
+
 export interface Route {
   id: number;
   startedAt: string;

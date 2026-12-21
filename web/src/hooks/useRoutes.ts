@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.ts";
-import { cityOf, decodePolyline, type Route } from "../lib/geo.ts";
+import { cityOf, clusterUnlisted, decodePolyline, type Route } from "../lib/geo.ts";
 
 interface Row {
   strava_id: number;
@@ -51,6 +51,7 @@ export function useRoutes(): { routes: Route[]; loading: boolean; error: string 
           };
         })
         .filter((r) => r.coords.length > 1);
+      clusterUnlisted(routes);
       setState({ routes, loading: false, error: null });
     })();
     return () => {
