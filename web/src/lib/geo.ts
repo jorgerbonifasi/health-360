@@ -47,6 +47,7 @@ export const CITIES: City[] = [
   { name: "Kyoto", center: [135.7681, 35.0116], radiusKm: 30 },
   { name: "Paris", center: [2.3522, 48.8566], radiusKm: 35 },
   { name: "New York", center: [-74.006, 40.7128], radiusKm: 45 },
+  { name: "Houston", center: [-95.3698, 29.7604], radiusKm: 50 },
 ];
 
 export function haversineKm(a: LngLat, b: LngLat): number {
