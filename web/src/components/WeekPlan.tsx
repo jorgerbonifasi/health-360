@@ -2,6 +2,9 @@ import { useState } from "react";
 import { supabase } from "../lib/supabase.ts";
 import type { Activity, RunPlan } from "../lib/types.ts";
 import { ADHERENCE_LABELS } from "../lib/types.ts";
+import { useSun } from "../hooks/useSun.ts";
+import { hh, uvLabel } from "../lib/sun.ts";
+import { SunBar } from "./SunBar.tsx";
 
 const DAY_MS = 86400000;
 const LETTERS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -54,6 +57,7 @@ export function WeekPlan({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
+  const { place, setPlace, sun, error: sunError, locating, locate } = useSun();
 
   const todayKey = key(new Date());
   const monday = new Date(mondayOf(new Date()).getTime() + offset * 7 * DAY_MS);
@@ -140,6 +144,8 @@ export function WeekPlan({
       </button>
       {error && <p className="text-xs text-rose-400">{error}</p>}
 
+      <SunBar place={place} onPick={setPlace} onLocate={locate} locating={locating} error={sunError} />
+
       <ul className="space-y-2">
         {days.map((d, i) => {
           const k = key(d);
@@ -209,6 +215,13 @@ export function WeekPlan({
                   )}
                 </div>
               </button>
+              {sun?.get(k) && !past && (
+                <p className="border-t border-white/5 px-3 py-2 text-[11px] text-slate-400">
+                  <span className="text-amber-300">☀ UV {Math.round(sun.get(k)!.uv)}</span> ({uvLabel(sun.get(k)!.uv)}) peaks at {hh(sun.get(k)!.uvHour)}
+                  {" · "}
+                  <span className="text-orange-300">{Math.round(sun.get(k)!.temp)}°C</span> warmest at {hh(sun.get(k)!.tempHour)}
+                </p>
+              )}
               {expanded && plan && (
                 <div className="space-y-1 border-t border-white/5 px-3 pb-3 pt-2 text-sm text-slate-300">
                   {plan.why && <p>{plan.why}</p>}
