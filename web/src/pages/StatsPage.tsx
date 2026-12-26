@@ -14,18 +14,20 @@ import { RunTotalCard } from "../components/RunTotalCard.tsx";
 import { StreakCard } from "../components/StreakCard.tsx";
 import { ActivityHeatmap } from "../components/ActivityHeatmap.tsx";
 import { RecentRuns } from "../components/RecentRuns.tsx";
+import { TargetsSection } from "../components/TargetsSection.tsx";
 
-type Section = "overview" | "runs" | "body" | "health";
+type Section = "overview" | "runs" | "body" | "health" | "targets";
 const SECTIONS: { id: Section; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "runs", label: "Runs" },
   { id: "body", label: "Body" },
   { id: "health", label: "Health" },
+  { id: "targets", label: "Targets" },
 ];
 
 // Segmented sections like openGym's Stats. The existing charts are re-homed, not rebuilt; the
 // Day/Week/Month toggle and the < > time-machine live here because the charts below use them.
-export function StatsPage({ data }: { data: HealthData }) {
+export function StatsPage({ data, onChanged }: { data: HealthData; onChanged: () => void | Promise<void> }) {
   const [section, setSection] = useState<Section>("overview");
   const [period, setPeriod] = useState<Period>("week");
   const [back, setBack] = useState(0);
@@ -101,6 +103,7 @@ export function StatsPage({ data }: { data: HealthData }) {
       {section === "body" && (
         <BodyWeightCard weights={data.weights} goals={data.goals} />
       )}
+      {section === "targets" && <TargetsSection data={data} onChanged={onChanged} />}
       {section === "health" && (
         <>
           <ScoreGauge scores={data.scores} goals={data.goals} period={period} anchor={anchor} />

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.ts";
-import type { Activity, DailyScore, DailyStep, Goal, RunPlan, WeightLog } from "../lib/types.ts";
+import type { Activity, DailyScore, DailyStep, Goal, Measurement, RunPlan, WeightLog } from "../lib/types.ts";
 
 export interface HealthData {
   scores: DailyScore[];
@@ -9,6 +9,7 @@ export interface HealthData {
   activities: Activity[];
   goals: Goal[];
   runPlans: RunPlan[];
+  measurements: Measurement[];
 }
 
 interface State {
@@ -43,7 +44,7 @@ async function fetchAll(): Promise<HealthData> {
     return buildMockData();
   }
 
-  const [scores, weights, steps, activities, goals, runPlans] = await Promise.all([
+  const [scores, weights, steps, activities, goals, runPlans, measurements] = await Promise.all([
     supabase
       .from("daily_scores")
       .select("date, total, movement_score, exercise_score, weight_score, computed_at")
@@ -75,6 +76,12 @@ async function fetchAll(): Promise<HealthData> {
       )
       .order("date", { ascending: false })
       .limit(60),
+    // Manual readings (body fat, grip, hs-CRP, strength sessions). If the table isn't there yet
+    // (migration not applied) this just comes back empty instead of breaking the dashboard.
+    supabase
+      .from("measurements")
+      .select("id, measured_on, metric, value, source, note")
+      .order("measured_on", { ascending: false }),
   ]);
 
   const firstError =
@@ -88,6 +95,7 @@ async function fetchAll(): Promise<HealthData> {
     activities: (activities.data ?? []) as Activity[],
     goals: (goals.data ?? []) as Goal[],
     runPlans: (runPlans.data ?? []) as RunPlan[],
+    measurements: (measurements.error ? [] : measurements.data ?? []) as Measurement[],
   };
 }
 

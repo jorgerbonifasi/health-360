@@ -99,7 +99,7 @@ export default function App() {
               <MapPage />
             </Suspense>
           )}
-          {tab === "stats" && <StatsPage data={data} />}
+          {tab === "stats" && <StatsPage data={data} onChanged={refetch} />}
         </>
       )}
 

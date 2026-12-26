@@ -180,5 +180,5 @@ export function buildMockData(): HealthData {
     },
   ];
 
-  return { scores, weights, steps, activities, goals, runPlans };
+  return { scores, weights, steps, activities, goals, runPlans, measurements: [] };
 }

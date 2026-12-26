@@ -15,6 +15,17 @@ export interface WeightLog {
   fat_ratio: number | null;
 }
 
+export type MeasurementMetric = "body_fat" | "grip_left" | "grip_right" | "hs_crp" | "strength_session";
+
+export interface Measurement {
+  id: number;
+  measured_on: string; // YYYY-MM-DD
+  metric: MeasurementMetric;
+  value: number;
+  source: string; // body fat: "neko" | "other"; otherwise "manual"
+  note: string | null;
+}
+
 export interface DailyStep {
   date: string; // YYYY-MM-DD
   steps: number;
