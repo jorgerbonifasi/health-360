@@ -1,6 +1,6 @@
 # Health 360 — Session Handover
 
-Last updated: 2026-11-22 (phase 3: weekly plan)
+Last updated: 2026-12-26 (Map tab, insights/challenges, sun & heat on Plan)
 
 Personal single-user health dashboard: aggregates Withings (weight), Strava (exercise), and
 Apple Health (steps) into Supabase, computes a daily 0–100 Health 360 score, serves a React
@@ -113,13 +113,14 @@ source priority **Apple Watch > Connect/Garmin > iPhone** with interval-level ga
 ## Dashboard (React/Vite/Tailwind, mobile-first, dark + lime)
 
 The UX is borrowed from openGym (layout and patterns only, no code or assets copied; its repo is
-AGPL-style, so don't lift code). Four tabs in a bottom bar; the tab lives in the URL hash (`#/plan`).
+AGPL-style, so don't lift code). Five tabs in a bottom bar; the tab lives in the URL hash (`#/plan`, `#/map`).
 
 | Tab | Contents |
 |---|---|
-| **Home** | Mo-Su week strip (km toward goal), Today card, Body weight card, streak card, compact Health 360 tile, last-synced footer |
-| **Plan** | Weekly plan (7 day-cards, week pager, "Plan my week") + plan history with adherence chips |
+| **Home** | Stale-source banner, Mo-Su week strip (km toward goal), Today card, insight card, monthly challenges, Body weight card, streak card, compact Health 360 tile, last-synced footer |
+| **Plan** | Weekly plan (7 day-cards, week pager, "Plan my week"), sun & heat bar + per-day peak UV / warmest hour, plan history with adherence chips |
 | **Coach** | Daily plan + "How did yesterday / today's run go?" review (`RunPlanCard`) |
+| **Map** | Dark MapLibre heatmap of every run by city (lime, brighter = run more often), city chips, All time / 12 months / This year. See "Map" below |
 | **Stats** | Overview (Runs / This month / Weight 30d strip, run total, week streak + freezes + badges, 12-month heatmap, recent runs), Runs, Body (weight 1M/3M/1Y/All), Health (score gauge, steps, sport mix) |
 
 Code map: `web/src/pages/*` (one per tab), `components/` (WeekStrip, TodayCard, WeekPlan, StreakCard,
@@ -130,6 +131,31 @@ period/bucket helpers). Theme tokens (`canvas`, `surface`, `raised`, `accent`) a
 **Streak rule:** a week (Mon-Sun, local) counts with `MIN_RUNS_PER_WEEK` = 1+ run; a freeze is earned every 4
 qualifying weeks (max 2) and spent automatically on a missed week. Constants at the top of `lib/stats.ts`.
 Computed in the browser from `activities`; data window is ~13 months, so totals mean "since data starts".
+
+### Insight cards and monthly challenges
+`lib/insights.ts` (rule-based, no AI): streak at risk Fri-Sun, new longest run, easy runs too hot (from graded
+reviews), 5+ day gap, close to weekly goal. `lib/challenges.ts`: runs = best prior month +1, km = best*1.2 rounded
+to 5 clamped to [20, weekly goal x 4], long run = longest in the 90 days before the month +1 clamped 6-21.
+The baseline deliberately excludes the current month (the first version made every challenge instantly done).
+
+### Map (`#/map`)
+`pages/MapPage.tsx` (lazy-loaded; MapLibre GL v6 is large), `lib/geo.ts`, `hooks/useRoutes.ts`. Routes are Strava
+encoded polylines (`activities.raw->map->>summary_polyline`) decoded in the browser. Basemap is CARTO dark-matter
+(no key). Runs are grouped into cities by the nearest `CITIES` entry in `geo.ts` within its radius; anything else is
+**auto-clustered** (30 km) and labelled by coordinates, so a new city appears as its own chip; add it to `CITIES`
+to give it a name (Houston was added 2026-12-25). Heat = distinct runs per ~50 m cell, densified every 25 m.
+Gotchas: `import * as maplibregl` (no default export in v6); Vite breaks the worker path, so `setWorkerUrl` is
+given `maplibre-gl-worker.mjs?url`. Routes are simplified, so they do not snap to streets. **By the user's choice the
+routes are readable with the public anon key (no lock-down, no clipping around home).** A fog-of-war "Explored"
+mode was prototyped (16 km2 = 3.4% of London) and reverted by choice; not in the code.
+
+### Sun & heat on the Plan tab
+Display only; it is **not** fed to the planner (user's choice). `lib/sun.ts` calls Open-Meteo (free, no key,
+16-day hourly `temperature_2m` + `uv_index`, `timezone=auto`) and returns, per date, the peak-UV hour and the
+warmest daytime hour (06-21). `hooks/useSun.ts` stores the place in localStorage (`h360.place`), asks the browser
+for location only on tap, rounds coordinates to ~1 km; `components/SunBar.tsx` is the picker (Use my location, or
+a city chip from `CITIES`). `WeekPlan` shows a line on today and future day-cards. Not tested with real phone
+geolocation.
 
 **Conventions worth knowing:**
 - Weight is stored canonically in **kg**; `WEIGHT_UNIT` in `web/src/lib/metrics.ts` converts to
@@ -264,15 +290,19 @@ supabase.com/dashboard/account/tokens when done. Nothing running depends on them
 anon key; Render has its own GitHub connection).
 
 **Ideas not yet built:**
-- **Body-fat %** — `weight_logs.fat_ratio` is already stored but unused. Cheapest win.
+- **Body-fat %** — the sync already requests it (`fat_ratio`), but **all 47 stored weigh-ins have none**: the scale
+  is a Withings Body+ (it can measure fat) yet every stored measure group contains weight only. Check the Withings
+  app (barefoot, body composition on) before building anything. Another session asked for 2027 targets (body fat,
+  weight 166 lb, grip, hs-CRP, strength sessions); not built, awaiting the user's go and baselines.
 - **Resting HR / sleep ingestion** — the Apple Health `export.zip` contains both; would be the
   biggest upgrade to what "Health 360" actually measures (possible 4th pillar).
 - **Half-marathon training view** — weekly mileage ramp toward a race date, long-run tracking.
 - **Stale-source alerts** — *partly built:* a dashboard banner covers steps (2+ days) and weight
   (14+ days). Not covered: Strava, and anything pushing a notification instead of waiting for
   you to open the page.
-- **Coach learns from history** — feed the last few plan -> review pairs into `run-plan`'s prompt.
-- **PWA install** — manifest + icon so it installs to the iPhone home screen.
+- **Coach learns from history** — DONE (run-plan sees its last 5 graded plans).
+- **PWA install** — manifest + icon so it installs to the iPhone home screen (user chose to stay a web app).
+- **Map extras:** tap a route to see that run; full-resolution London routes. **Other:** PRs and race predictions, easy-pace-at-fixed-HR trend, Sunday weekly-review ntfy, shoe mileage, ramp-up (>10%/week) warning.
 
 **Incident log (read before debugging "no data"):**
 - *Strava, 28-31 Jul 2026:* the Strava API app went Inactive (403 `Application ... Inactive` on every
@@ -287,7 +317,12 @@ anon key; Render has its own GitHub connection).
   to `apple-health` with the token. Start after the last carefully-deduped import, or re-sent
   totals may exceed the correct ones and the keep-the-higher rule would keep them.
 
+**Strava API base URL (email 2026-12-23):** Strava will move to `https://v3.api.strava.com` in early 2027 (date TBC;
+the announced `api-v3.strava.com` will NOT work). The code uses `https://www.strava.com/api/v3` in
+`_shared/strava.ts` and `check-sources/index.ts`; leave it until Strava confirms the date.
+
 **Known behaviors (not bugs):**
+- Weight: no weigh-in since 27 Aug 2026 (the user hasn't weighed in; Withings is fine). The watchdog only alerts at fixed day counts, so it is silent now.
 - The Weight pillar shows "no data" whenever there's been no weigh-in in the trailing 7 days;
   it reactivates on the next weigh-in.
 - In Day view early in the morning, stats can read 0 / ▼100% until the day's data syncs.
