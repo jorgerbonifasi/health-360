@@ -1,6 +1,6 @@
 # Health 360 — Session Handover
 
-Last updated: 2026-12-26 (Map tab, insights/challenges, sun & heat on Plan)
+Last updated: 2026-12-27 (Targets on Stats, home-screen icon, December plan)
 
 Personal single-user health dashboard: aggregates Withings (weight), Strava (exercise), and
 Apple Health (steps) into Supabase, computes a daily 0–100 Health 360 score, serves a React
@@ -54,10 +54,10 @@ auto-injected service role. The Anthropic API key lives only in function secrets
 
 ---
 
-## Database (11 Edge Functions, 7 tables)
+## Database (12 Edge Functions, 8 tables)
 
 Tables: `weight_logs`, `daily_steps`, `activities`, `goals`, `daily_scores`, `oauth_tokens`,
-`run_plans`.
+`run_plans`, `measurements`.
 All ingestion is idempotent via unique constraints:
 `activities(strava_id)`, `weight_logs(source, external_id)`, `daily_steps(source, date)`,
 `daily_scores(date)`.
@@ -74,6 +74,7 @@ All ingestion is idempotent via unique constraints:
 | `run-plan` | AI running coach → Claude; stores the plan in `run_plans` | anon JWT |
 | `run-review` | Grades a stored plan against that day's activities | anon JWT |
 | `plan-week` | Lays out the days ahead toward the weekly km goal → `run_plans` (one row/day) | anon JWT |
+| `add-measurement` | Manual entries for the 2027 targets; PIN-gated write to `measurements` (see Targets) | anon JWT + `ENTRY_PIN` |
 | `check-sources` | Nightly watchdog: ntfy push when a source goes stale / Strava app rejected | anon JWT |
 
 **Cron** (pg_cron + pg_net, anon-key bearer): `health360-reconcile` 03:10 UTC, `health360-compute-scores` 03:20,
@@ -121,7 +122,7 @@ AGPL-style, so don't lift code). Five tabs in a bottom bar; the tab lives in the
 | **Plan** | Weekly plan (7 day-cards, week pager, "Plan my week"), sun & heat bar + per-day peak UV / warmest hour, plan history with adherence chips |
 | **Coach** | Daily plan + "How did yesterday / today's run go?" review (`RunPlanCard`) |
 | **Map** | Dark MapLibre heatmap of every run by city (lime, brighter = run more often), city chips, All time / 12 months / This year. See "Map" below |
-| **Stats** | Overview (Runs / This month / Weight 30d strip, run total, week streak + freezes + badges, 12-month heatmap, recent runs), Runs, Body (weight 1M/3M/1Y/All), Health (score gauge, steps, sport mix) |
+| **Stats** | Targets (2027 targets, see below), Overview (Runs / This month / Weight 30d strip, run total, week streak + freezes + badges, 12-month heatmap, recent runs), Runs, Body (weight 1M/3M/1Y/All), Health (score gauge, steps, sport mix) |
 
 Code map: `web/src/pages/*` (one per tab), `components/` (WeekStrip, TodayCard, WeekPlan, StreakCard,
 ActivityHeatmap, BodyWeightCard, StatsStrip, RunTotalCard, RecentRuns, ScoreTile, TabBar, StaleBanner),
@@ -148,6 +149,25 @@ Gotchas: `import * as maplibregl` (no default export in v6); Vite breaks the wor
 given `maplibre-gl-worker.mjs?url`. Routes are simplified, so they do not snap to streets. **By the user's choice the
 routes are readable with the public anon key (no lock-down, no clipping around home).** A fog-of-war "Explored"
 mode was prototyped (16 km2 = 3.4% of London) and reverted by choice; not in the code.
+
+### Targets (Stats tab, 2027 second-half health targets)
+Migration `0005_measurements.sql` (applied): table `measurements (measured_on, metric, value, source, note)`,
+metrics `body_fat | grip_left | grip_right | hs_crp | strength_session`, source `neko | other | manual`. Anon can
+SELECT only; baselines seeded for 2026-08-18 (body fat 22.5% Neko, grip 35/37 kg, hs-CRP 3.2; grip/hs-CRP date
+assumed). `lib/targets.ts` holds targets, retest schedules and progress: body fat <= 19%, weight <= 166 lb
+(from Withings, lb at display), grip >= 40 L / 42 R kg, hs-CRP < 3.0, strength 2/week and >= 45 in Jul-Dec 2027.
+Body fat is split by source (Neko / Withings scale / Other), never merged. `components/TargetsSection.tsx` has
+the cards and the entry form. **The app has no login, so writes go through `add-measurement`, which checks a PIN
+against the `ENTRY_PIN` secret** (refused if unset); the PIN is kept in localStorage `h360.entryPin`. Deployed
+and PIN set; the entry flow has not yet been tested with a real saved reading. The first PIN was an example
+shown in chat, so rotate it (`npx supabase secrets set ENTRY_PIN=...`). Strava has no strength sessions synced
+(only Tennis/Run/Hike/Walk), so those are logged by hand.
+
+### Home-screen icon
+Lime running shoe on a dark tile (`#0b0d10`), paired with Habit Tracker (three lime lanes on the same tile).
+`web/scripts/icons.mjs` generates `public/` icons (needs `sharp`, not a dependency: `npm i --no-save sharp`).
+`index.html` links favicon, apple-touch-icon, `manifest.webmanifest` and the iOS app title. iPhone caches the
+icon: delete and re-add the shortcut to see a change. No service worker or offline support.
 
 ### Sun & heat on the Plan tab
 Display only; it is **not** fed to the planner (user's choice). `lib/sun.ts` calls Open-Meteo (free, no key,
@@ -237,7 +257,7 @@ it was generated in (not persisted - a known gap).
 Set as **Supabase Edge Function secrets** (mirrored in gitignored `health-360/.env`):
 `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_VERIFY_TOKEN`, `STRAVA_REDIRECT_URI`,
 `WITHINGS_CLIENT_ID`, `WITHINGS_CLIENT_SECRET`, `WITHINGS_REDIRECT_URI`, `APPLE_HEALTH_TOKEN`,
-`ANTHROPIC_API_KEY`.
+`ANTHROPIC_API_KEY`, `ENTRY_PIN` (the Targets entry PIN), `NTFY_TOPIC`.
 
 `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` are **auto-injected** by Supabase — do not set them.
 
@@ -277,6 +297,10 @@ harmless). Run DDL in the dashboard SQL editor, or via the Management API with a
 
 ## Open items / next steps
 
+**December challenge plan (27-31 Dec 2026):** saved by hand into `run_plans` (model `manual`) to finish the
+December challenges (9 runs, 65 km, one 13 km+ run): Sun 27 easy 6, Mon 28 rest, Tue 29 easy 6, Wed 30 recovery 4,
+Thu 31 long 14. Pressing Plan week / Replan overwrites these days; avoid that until after the 31st.
+
 **Next candidates (not started):** speed up `plan-week` (Sonnet / lower effort); insight cards ("no easy run in 9
 days", "easy-run HR drifting") and monthly challenges on Home; persist the weekly summary; guard against
 regenerating a plan after the run; watchdog gaps (weight silent past its thresholds, no alert if
@@ -292,8 +316,8 @@ anon key; Render has its own GitHub connection).
 **Ideas not yet built:**
 - **Body-fat %** — the sync already requests it (`fat_ratio`), but **all 47 stored weigh-ins have none**: the scale
   is a Withings Body+ (it can measure fat) yet every stored measure group contains weight only. Check the Withings
-  app (barefoot, body composition on) before building anything. Another session asked for 2027 targets (body fat,
-  weight 166 lb, grip, hs-CRP, strength sessions); not built, awaiting the user's go and baselines.
+  app (barefoot, body composition on) before building anything. The 2027 targets tracking is built (see Targets
+  above); the baselines still need the user's confirmation.
 - **Resting HR / sleep ingestion** — the Apple Health `export.zip` contains both; would be the
   biggest upgrade to what "Health 360" actually measures (possible 4th pillar).
 - **Half-marathon training view** — weekly mileage ramp toward a race date, long-run tracking.
@@ -301,7 +325,7 @@ anon key; Render has its own GitHub connection).
   (14+ days). Not covered: Strava, and anything pushing a notification instead of waiting for
   you to open the page.
 - **Coach learns from history** — DONE (run-plan sees its last 5 graded plans).
-- **PWA install** — manifest + icon so it installs to the iPhone home screen (user chose to stay a web app).
+- **PWA install** — icon + manifest are in; still no service worker or offline mode (user chose to stay a web app).
 - **Map extras:** tap a route to see that run; full-resolution London routes. **Other:** PRs and race predictions, easy-pace-at-fixed-HR trend, Sunday weekly-review ntfy, shoe mileage, ramp-up (>10%/week) warning.
 
 **Incident log (read before debugging "no data"):**
