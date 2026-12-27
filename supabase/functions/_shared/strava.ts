@@ -67,9 +67,11 @@ export async function upsertActivities(
   client: SupabaseClient,
   rows: Record<string, unknown>[],
 ): Promise<void> {
-  if (rows.length === 0) return;
+  // A run with no distance is a false start; storing it would inflate run counts and streaks.
+  const real = rows.filter((r) => !(r.type_group === "Run" && !Number(r.distance_m)));
+  if (real.length === 0) return;
   const { error } = await client
     .from("activities")
-    .upsert(rows, { onConflict: "strava_id" });
+    .upsert(real, { onConflict: "strava_id" });
   if (error) throw new Error(`Failed to upsert activities: ${error.message}`);
 }
