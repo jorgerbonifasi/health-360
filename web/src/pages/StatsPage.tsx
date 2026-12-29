@@ -14,6 +14,7 @@ import { RunTotalCard } from "../components/RunTotalCard.tsx";
 import { StreakCard } from "../components/StreakCard.tsx";
 import { ActivityHeatmap } from "../components/ActivityHeatmap.tsx";
 import { RecentRuns } from "../components/RecentRuns.tsx";
+import { CommuteCard } from "../components/CommuteCard.tsx";
 import { TargetsSection } from "../components/TargetsSection.tsx";
 
 type Section = "overview" | "runs" | "body" | "health" | "targets";
@@ -89,6 +90,7 @@ export function StatsPage({ data, onChanged }: { data: HealthData; onChanged: ()
         <>
           <StatsStrip activities={data.activities} weights={data.weights} goals={data.goals} />
           <RunTotalCard activities={data.activities} />
+          <CommuteCard activities={data.activities} />
           <StreakCard activities={data.activities} />
           <ActivityHeatmap activities={data.activities} />
           <RecentRuns activities={data.activities} />
