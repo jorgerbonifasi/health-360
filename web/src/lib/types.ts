@@ -31,7 +31,7 @@ export interface DailyStep {
   steps: number;
 }
 
-export type ActivityGroup = "Run" | "Ride" | "Hike/Walk" | "Racket sports" | "Other";
+export type ActivityGroup = "Run" | "Ride" | "E-Bike" | "Hike/Walk" | "Racket sports" | "Other";
 
 export interface Activity {
   strava_id: number;
@@ -55,6 +55,7 @@ export interface Goal {
 export const ACTIVITY_GROUPS: ActivityGroup[] = [
   "Run",
   "Ride",
+  "E-Bike",
   "Hike/Walk",
   "Racket sports",
   "Other",
@@ -64,6 +65,7 @@ export const ACTIVITY_GROUPS: ActivityGroup[] = [
 export const GROUP_COLORS: Record<ActivityGroup, string> = {
   Run: "#a3e635",
   Ride: "#fb923c",
+  "E-Bike": "#38bdf8",
   "Hike/Walk": "#34d399",
   "Racket sports": "#a78bfa",
   Other: "#64748b",

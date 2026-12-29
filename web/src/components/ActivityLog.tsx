@@ -2,12 +2,13 @@ import type { Activity, ActivityGroup } from "../lib/types.ts";
 import { GROUP_COLORS } from "../lib/types.ts";
 import { formatDuration, round1, startOfWeek } from "../lib/metrics.ts";
 
-const DISTANCE_GROUPS: ActivityGroup[] = ["Run", "Ride", "Hike/Walk"];
+const DISTANCE_GROUPS: ActivityGroup[] = ["Run", "Ride", "E-Bike", "Hike/Walk"];
 
 // Simple stroke icons, one per sport, drawn inside a coloured tile like openGym's workout rows.
 const ICON_PATH: Record<ActivityGroup, string> = {
   Run: "M13 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM9 21l2-6-3-2 2-5 4 2 3 1M11 15l4 2 1 4",
   Ride: "M6 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15l4-7h5l3 7M10 8l-1-2h-2",
+  "E-Bike": "M6 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15l4-7h5l3 7M13 2l-3 5h3l-1 4",
   "Hike/Walk": "M3 19l6-10 4 6 2-3 6 7zM14 6.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
   "Racket sports": "M10 14l-6 6M16 4a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM13 7l4 4",
   Other: "M4 10v4M8 7v10M16 7v10M20 10v4M8 12h8",

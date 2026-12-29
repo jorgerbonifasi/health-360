@@ -9,6 +9,7 @@
 export type ActivityGroup =
   | "Run"
   | "Ride"
+  | "E-Bike"
   | "Hike/Walk"
   | "Racket sports"
   | "Other";
@@ -19,7 +20,8 @@ const GROUP_MAP: Record<string, ActivityGroup> = {
   VirtualRun: "Run",
   Ride: "Ride",
   VirtualRide: "Ride",
-  EBikeRide: "Ride",
+  EBikeRide: "E-Bike",
+  EMountainBikeRide: "E-Bike",
   MountainBikeRide: "Ride",
   GravelRide: "Ride",
   Hike: "Hike/Walk",
@@ -39,5 +41,5 @@ export function normalizeActivityType(stravaType: string | undefined | null): Ac
 
 // Groups where distance/pace is the primary, meaningful metric.
 export function isDistanceSport(group: ActivityGroup): boolean {
-  return group === "Run" || group === "Ride" || group === "Hike/Walk";
+  return group === "Run" || group === "Ride" || group === "E-Bike" || group === "Hike/Walk";
 }
