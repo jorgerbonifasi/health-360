@@ -32,6 +32,8 @@ export interface City {
   name: string;
   center: LngLat;
   radiusKm: number;
+  // Splits the city's map chip when its runs are too far apart to frame together.
+  areas?: { name: string; center: LngLat }[];
 }
 
 // Cities your runs can be grouped into; a run belongs to the nearest one within its radius.
@@ -47,7 +49,15 @@ export const CITIES: City[] = [
   { name: "Kyoto", center: [135.7681, 35.0116], radiusKm: 30 },
   { name: "Paris", center: [2.3522, 48.8566], radiusKm: 35 },
   { name: "New York", center: [-74.006, 40.7128], radiusKm: 45 },
-  { name: "Houston", center: [-95.3698, 29.7604], radiusKm: 50 },
+  {
+    name: "Houston",
+    center: [-95.3698, 29.7604],
+    radiusKm: 50,
+    areas: [
+      { name: "Houston Central", center: [-95.3915, 29.714] },
+      { name: "Houston West", center: [-95.58, 29.766] },
+    ],
+  },
 ];
 
 export function haversineKm(a: LngLat, b: LngLat): number {
@@ -60,12 +70,14 @@ export function haversineKm(a: LngLat, b: LngLat): number {
 }
 
 export function cityOf(point: LngLat): string {
-  let best: { name: string; d: number } | null = null;
+  let best: { city: City; d: number } | null = null;
   for (const c of CITIES) {
     const d = haversineKm(point, c.center);
-    if (d <= c.radiusKm && (!best || d < best.d)) best = { name: c.name, d };
+    if (d <= c.radiusKm && (!best || d < best.d)) best = { city: c, d };
   }
-  return best?.name ?? "Elsewhere";
+  if (!best) return "Elsewhere";
+  const nearest = best.city.areas?.reduce((a, b) => (haversineKm(point, b.center) < haversineKm(point, a.center) ? b : a));
+  return nearest?.name ?? best.city.name;
 }
 
 const CLUSTER_KM = 30;

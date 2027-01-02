@@ -144,7 +144,8 @@ The baseline deliberately excludes the current month (the first version made eve
 encoded polylines (`activities.raw->map->>summary_polyline`) decoded in the browser. Basemap is CARTO dark-matter
 (no key). Runs are grouped into cities by the nearest `CITIES` entry in `geo.ts` within its radius; anything else is
 **auto-clustered** (30 km) and labelled by coordinates, so a new city appears as its own chip; add it to `CITIES`
-to give it a name (Houston was added 2026-12-25). Heat = distinct runs per ~50 m cell, densified every 25 m.
+to give it a name (Houston was added 2026-12-25; its optional `areas` split it into Central and West chips).
+The heat source needs `tolerance: 0`, otherwise its ~25 m segments vanish when zoomed out. Heat = distinct runs per ~50 m cell, densified every 25 m.
 Gotchas: `import * as maplibregl` (no default export in v6); Vite breaks the worker path, so `setWorkerUrl` is
 given `maplibre-gl-worker.mjs?url`. Routes are simplified, so they do not snap to streets. **By the user's choice the
 routes are readable with the public anon key (no lock-down, no clipping around home).** A fog-of-war "Explored"

@@ -72,7 +72,9 @@ export default function MapPage() {
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => {
-      map.addSource("heat", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      // tolerance 0: the heat segments are ~25 m long, and the default simplification drops lines that
+      // small on screen, which blanks the map when zoomed out.
+      map.addSource("heat", { type: "geojson", data: { type: "FeatureCollection", features: [] }, tolerance: 0 });
       // Soft glow underneath, then the crisp line; busier stretches draw on top.
       map.addLayer({
         id: "heat-glow",
