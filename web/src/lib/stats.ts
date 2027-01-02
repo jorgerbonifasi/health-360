@@ -47,6 +47,9 @@ export function distanceComparison(km: number): string | null {
 }
 
 // --- Streak with freezes -------------------------------------------------------------------
+// Runs and racket sports keep the streak; rides (commutes) and walks do not.
+export const countsForStreak = (a: Activity): boolean => a.type_group === "Run" || a.type_group === "Racket sports";
+
 export const MIN_RUNS_PER_WEEK = 1;
 export const FREEZE_EVERY = 4; // a freeze is earned every N qualifying weeks in a row
 export const MAX_FREEZES = 2;
@@ -62,11 +65,11 @@ export interface StreakInfo {
   earned: number[];
 }
 
-// A week (Mon-Sun) counts when it has at least MIN_RUNS_PER_WEEK runs. A missed week spends a
+// A week (Mon-Sun) counts when it has at least MIN_RUNS_PER_WEEK sessions. A missed week spends a
 // freeze if you have one and the streak carries on; with none, it resets. The week in progress
 // never breaks the streak - it only adds to it once you've hit the target.
 export function streakInfo(acts: Activity[], now = new Date()): StreakInfo {
-  const runs = runsOf(acts);
+  const runs = acts.filter(countsForStreak);
   const perWeek = new Map<string, number>();
   for (const a of runs) {
     const k = localDateKey(mondayOf(new Date(a.started_at)));

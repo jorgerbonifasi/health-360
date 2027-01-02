@@ -1,7 +1,8 @@
 import type { Activity } from "../lib/types.ts";
+import { StreakCalendar } from "./StreakCalendar.tsx";
 import { BADGES, FREEZE_EVERY, MAX_FREEZES, MIN_RUNS_PER_WEEK, streakInfo } from "../lib/stats.ts";
 
-const runWord = (n: number) => (n === 1 ? "run" : "runs");
+const runWord = (n: number) => (n === 1 ? "session" : "sessions");
 
 const MEDAL: Record<number, string> = {
   4: "text-amber-600",
@@ -61,8 +62,10 @@ export function StreakCard({ activities, compact = false }: { activities: Activi
         <div className="flex gap-1.5">{freezeChips}</div>
       </div>
       <p className="mt-1 text-sm text-slate-400">
-        Weeks in a row with at least {MIN_RUNS_PER_WEEK} {runWord(MIN_RUNS_PER_WEEK)}. This week: {s.thisWeekRuns} so far.
+        Weeks in a row with at least {MIN_RUNS_PER_WEEK} {runWord(MIN_RUNS_PER_WEEK)} of running or tennis. This week: {s.thisWeekRuns} so far.
       </p>
+
+      <StreakCalendar activities={activities} />
 
       <div className="mt-4 grid grid-cols-5 gap-2">
         {BADGES.map((b) => {

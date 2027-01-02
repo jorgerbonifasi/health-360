@@ -36,7 +36,7 @@ export function buildInsights(
     out.push({
       id: `streak-${weekKey}`,
       tag: "Streak",
-      title: `Run this week to keep your ${streak.current}-week streak`,
+      title: `Run or play this week to keep your ${streak.current}-week streak`,
       body: `Nothing logged yet this week.${freeze}`,
       tone: "warn",
       action: { label: "See today's run", tab: "coach" },
